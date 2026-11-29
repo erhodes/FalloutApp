@@ -60,6 +60,7 @@ sealed class Character {
 
     val speed get() = agility + 4 + bonusSpeed
     var bonusSpeed = 0
+    var bonusCourage = 0
 
     var inventoryWeight = 0
     val inventoryLimit get() = strength + 15
@@ -121,6 +122,7 @@ sealed class Character {
 
         loadoutWeight += item.load
         loadout.add(item)
+        item.effect?.apply(this)
         removeItemFromInventory(item)
     }
 
@@ -129,6 +131,7 @@ sealed class Character {
         if (!loadout.contains(item)) return
         loadoutWeight -= item.load
         loadout.remove(item)
+        item.effect?.remove(this)
         addItemToInventory(item)
     }
 
@@ -368,7 +371,7 @@ sealed class Character {
     }
 
     fun getCourage(): Int {
-        return intelligence + getArmorToughness()
+        return intelligence + getArmorToughness() + bonusCourage
     }
 
     fun getFearLevel(): FearLevel {

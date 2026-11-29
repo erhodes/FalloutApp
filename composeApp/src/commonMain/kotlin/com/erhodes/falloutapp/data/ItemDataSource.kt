@@ -30,6 +30,7 @@ import com.erhodes.falloutapp.model.ability.Immobilize
 import com.erhodes.falloutapp.model.ability.Line
 import com.erhodes.falloutapp.model.ability.Trap
 import com.erhodes.falloutapp.model.ability.WindUp
+import com.erhodes.falloutapp.model.effect.CourageEffect
 
 object ItemDataSource {
 
@@ -64,6 +65,7 @@ object ItemDataSource {
     const val ID_CAPS = 1997
     const val ID_MEDICAL_SUPPLIES = 1998
     const val ID_PARTS = 1999
+    const val ID_TALISMAN = 3023
     init {
         // weapons
         itemMap[0] = WeaponTemplate(
@@ -663,7 +665,7 @@ object ItemDataSource {
         )
         itemMap[3001] = ItemTemplate(
             name = "Computer",
-            description = "Add 1 to Analyze checks. Can also be used for simple data processing. Requires 1 power when in use.",
+            description = "Add 1 to Analyze checks. Can also be used for simple data processing. Spend 1 cell to operate for an hour without a plug.",
             load = 3,
             tier = 1,
             id = 3001
@@ -820,6 +822,14 @@ object ItemDataSource {
             load = 2,
             tier = 1,
             id = 3022
+        )
+        itemMap[3023] = ItemTemplate(
+            name = "Talisman",
+            description = "A small trinket that you find inspiring. Could be a book, a necklace, a patch, etc.",
+            effect = CourageEffect(1),
+            load = 1,
+            tier = 1,
+            id = 3023
         )
 
         // Ammo

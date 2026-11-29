@@ -1,5 +1,6 @@
 package com.erhodes.falloutapp.model
 
+import com.erhodes.falloutapp.model.effect.Effect
 import kotlinx.serialization.Serializable
 
 interface Item {
@@ -13,6 +14,8 @@ interface Item {
         get() = template.description
     val load: Int
         get() = template.load
+    val effect: Effect?
+        get() = template.effect
 }
 
 /**

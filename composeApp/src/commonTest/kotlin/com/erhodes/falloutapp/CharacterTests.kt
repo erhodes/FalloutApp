@@ -1,8 +1,10 @@
 package com.erhodes.falloutapp
 
 import com.erhodes.falloutapp.data.ItemDataSource
+import com.erhodes.falloutapp.data.ItemDataSource.ID_TALISMAN
 import com.erhodes.falloutapp.data.PerkDataSource
 import com.erhodes.falloutapp.model.Armor
+import com.erhodes.falloutapp.model.BasicItem
 import com.erhodes.falloutapp.model.Character
 import com.erhodes.falloutapp.model.PlayerCharacter
 import com.erhodes.falloutapp.model.FearLevel
@@ -306,5 +308,18 @@ class CharacterTests {
         assertEquals(4, character.level)
         assertEquals(Character.BASE_MAX_HEALTH + 1, character.health)
         assertEquals(7, character.getMaxSkillValue())
+    }
+
+    @Test
+    fun equipItemWithEffect() {
+        val character = PlayerCharacter("Bob", intelligence = 2)
+        val talisman = BasicItem(ItemDataSource.getItemTemplateById(ID_TALISMAN))
+
+        assertEquals(2, character.getCourage())
+        character.addItemToInventory(talisman)
+        character.equipItem(talisman)
+        assertEquals(3, character.getCourage())
+        character.unequipItem(talisman)
+        assertEquals(2, character.getCourage())
     }
 }
