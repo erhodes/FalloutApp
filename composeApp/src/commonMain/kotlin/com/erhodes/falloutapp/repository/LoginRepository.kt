@@ -54,7 +54,7 @@ class LoginRepository(
     private val _campaignFlow = MutableStateFlow(Campaign("Loading", ""))
     val campaignFlow = _campaignFlow.asStateFlow()
 
-    /** Id of the campaign this device has joined (persisted across restarts), or empty if none. */
+    /** ID of the campaign this device has joined (persisted across restarts), or empty if none. */
     private val _joinedCampaignId = MutableStateFlow("")
     val joinedCampaignId = _joinedCampaignId.asStateFlow()
 

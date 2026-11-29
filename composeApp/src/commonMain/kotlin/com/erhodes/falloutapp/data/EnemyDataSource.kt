@@ -1,6 +1,8 @@
 package com.erhodes.falloutapp.data
 
 import com.erhodes.falloutapp.data.EnemyItemDataSource.ID_LIGHTNING_ARC
+import com.erhodes.falloutapp.data.EnemyItemDataSource.ID_MESMERTRON
+import com.erhodes.falloutapp.data.EnemyItemDataSource.ID_NUCLEAR_FISTS
 import com.erhodes.falloutapp.data.EnemyItemDataSource.ID_RADIOACTIVE_FISTS
 import com.erhodes.falloutapp.data.ItemDataSource.ID_ARMOR_COMBAT
 import com.erhodes.falloutapp.data.ItemDataSource.ID_ARMOR_COMMANDO
@@ -25,6 +27,7 @@ import com.erhodes.falloutapp.data.TraitDataSource.ID_FEAR_EXPLOITER
 import com.erhodes.falloutapp.data.TraitDataSource.ID_GET_HIM
 import com.erhodes.falloutapp.data.TraitDataSource.ID_INFLEXIBLE_PROGRAMMING
 import com.erhodes.falloutapp.data.TraitDataSource.ID_POSITIVE_CHARGE
+import com.erhodes.falloutapp.data.TraitDataSource.ID_RAD_BURST
 import com.erhodes.falloutapp.data.TraitDataSource.ID_STEALTHY
 import com.erhodes.falloutapp.data.TraitDataSource.ID_SWARM_TACTICS
 import com.erhodes.falloutapp.model.Character
@@ -109,6 +112,16 @@ object EnemyDataSource {
         traitIds = listOf(ID_SWARM_TACTICS, ID_COORDINATED_ASSAULT),
     )
 
+    val GHOUL_GLOWING = EnemyTemplate(
+        id = "ghoul_glowing",
+        name = "Glowing One",
+        strength = 3, perception = 2, endurance = 5, charisma = 1, intelligence = 1, agility = 2, luck = 2,
+        skills = mapOf(Skills.MELEE to 8),
+        health = 10,
+        weapons = listOf(melee(ID_NUCLEAR_FISTS)),
+        traitIds = listOf(ID_COORDINATED_ASSAULT, ID_RAD_BURST),
+    )
+
     val PROTECTRON = EnemyTemplate(
         id = "protectron",
         name = "Protectron",
@@ -127,6 +140,17 @@ object EnemyDataSource {
         weapons = listOf(rangedAndMelee(ID_LASER_PISTOL_MK3)),
         armorId = ID_ARMOR_COMMANDO,
         traitIds = listOf(ID_INFLEXIBLE_PROGRAMMING),
+    )
+
+    val ROBOBRAIN = EnemyTemplate(
+        id = "robobrain",
+        name = "Robobrain",
+        strength = 2, perception = 2, endurance = 4, charisma = 1, intelligence = 3, agility = 4, luck = 1,
+        skills = mapOf(Skills.GUNS to 10, Skills.MELEE to 8, Skills.SCIENCE to 10),
+        health = 6,
+        weapons = listOf(rangedAndMelee(ID_LASER_PISTOL_MK3), ranged(ID_MESMERTRON)),
+        armorId = ID_ARMOR_COMMANDO,
+        traitIds = listOf(),
     )
 
     // An assault rifle enemy specializing in inflicting Fear
@@ -182,8 +206,10 @@ object EnemyDataSource {
         RAIDER_STALKER,
         ZAPPER,
         GHOUL,
+        GHOUL_GLOWING,
         PROTECTRON,
         ARMORED_PROTECTRON,
+        ROBOBRAIN,
         SOLDIER_RIFLEMAN,
         SOLDIER_BRUTE,
         SOLDIER_SNIPER,

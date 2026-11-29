@@ -15,6 +15,7 @@ object TraitDataSource {
     const val ID_ASSASSIN = 9
     const val ID_FEAR_EXPLOITER = 10
     const val ID_STEADY = 11
+    const val ID_RAD_BURST = 12
 
     val traitMap: HashMap<Int, Trait> = HashMap()
     fun getTraitById(id: Int): Trait {
@@ -80,6 +81,11 @@ object TraitDataSource {
             name = "Steady",
             description = "Gain Advantage on attacks if you do not move this turn.",
             id = 11,
+        )
+        traitMap[ID_RAD_BURST]= Trait(
+            name = "Rad Burst",
+            description = "1AP: Roll 2 dice vs 12. Inflict 4/8/12 rads on all creatures within 10. All ghouls afflicted heal 1/2/3. 3 turn cooldown.",
+            id = ID_RAD_BURST,
         )
      }
 }

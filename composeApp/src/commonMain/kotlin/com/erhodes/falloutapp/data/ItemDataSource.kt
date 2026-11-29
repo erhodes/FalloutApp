@@ -479,7 +479,7 @@ object ItemDataSource {
             load = 5,
             tier = 2,
             id = 1003,
-            durability = 5,
+            durability = 6,
             toughness = 1,
             abilities = listOf(Powered(), RadResistant(2), Loud(2), Complicated(2))
         )
@@ -492,8 +492,26 @@ object ItemDataSource {
             durability = 7,
             toughness = 1
         )
+        itemMap[1003] = ArmorTemplate(
+            name = "T-51 Power Armor",
+            description = "Manufactured by West-Tek, this iconic armor was the most successful and widely manufactured model of power armor.",
+            load = 5,
+            tier = 3,
+            id = 1003,
+            durability = 8,
+            toughness = 2,
+            abilities = listOf(Powered(), RadResistant(2), Loud(2), Complicated(2))
+        )
 
         // Currencies
+        itemMap[1994] = StackableItemTemplate(
+            name = "Misc",
+            description = "Use this to represent items that aren't in the game yet.",
+            load = 1,
+            tier = 1,
+            id = 1994,
+            max = 10
+        )
         itemMap[1995] = StackableItemTemplate(
             name = "Irradiated Rations",
             description = "A day's worth of preserved, lightly contaminated food. Inflicts 2 Rads if eaten.",
