@@ -27,6 +27,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.erhodes.falloutapp.presentation.*
 import com.erhodes.falloutapp.ui.*
+import com.erhodes.falloutapp.util.popBackTo
+import com.erhodes.falloutapp.util.popScreens
 import falloutapp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -104,7 +106,7 @@ fun FalloutApp(
             FalloutAppBar(
                 currentScreen = currentScreen,
                 canNavigateBack = navController.previousBackStackEntry != null,
-                navigateUp = { navController.navigateUp() },
+                navigateUp = { navController.popScreens() },
                 actions = {
                     if (currentScreen == FalloutScreen.CharacterScreen) {
                         // Only offered at the top of the character screen; fades out on scroll down.
@@ -211,7 +213,7 @@ fun FalloutApp(
                     onTierChanged = { itemViewModel.updateFilterTier(it) },
                     onAcquireItem = {
                         characterViewModel.addNewItemToActiveCharacter(it)
-                        navController.popBackStack()
+                        navController.popScreens()
                     }
                 )
             }
@@ -220,7 +222,7 @@ fun FalloutApp(
                     conditionTemplates = conditionsViewModel.getManageableConditions(),
                     onAddCondition = {
                         characterViewModel.onAddConditionClicked(it)
-                        navController.popBackStack()
+                        navController.popScreens()
                     }
                 )
             }
@@ -233,9 +235,9 @@ fun FalloutApp(
                     onFinalizeClicked = {
                         characterViewModel.onIncreaseSkillsFinalized()
                         if (uiState.milestone) {
-                            navController.popBackStack()
+                            navController.popScreens()
                         } else {
-                            navController.popBackStack(route = FalloutScreen.CharacterList.name, false)
+                            navController.popBackTo(FalloutScreen.CharacterList.name)
                         }
                     }
                 )
@@ -246,7 +248,7 @@ fun FalloutApp(
                     perks = characterViewModel.getAllPerks(),
                     onSelect = {
                         characterViewModel.onPerkSelected(it)
-                        navController.popBackStack()
+                        navController.popScreens()
                     }
                 )
             }
@@ -256,7 +258,7 @@ fun FalloutApp(
                     recipes = characterViewModel.getAllRecipes(),
                     onSelect = {
                         characterViewModel.onRecipeSelected(it)
-                        navController.popBackStack()
+                        navController.popScreens()
                     }
                 )
             }
