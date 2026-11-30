@@ -72,6 +72,7 @@ fun StoreScreen(
     onBuy: (entryIndex: Int, buyerIndex: Int) -> Unit = { _, _ -> },
     onAddStock: (templateId: Int, quantity: Int, price: Int) -> Unit = { _, _, _ -> },
     onAddDefaults: () -> Unit = {},
+    onSortStock: () -> Unit = {},
     onEditStock: (entryIndex: Int, quantity: Int, price: Int) -> Unit = { _, _, _ -> },
     onRemoveStock: (entryIndex: Int) -> Unit = {},
     canBuy: Boolean = false,
@@ -132,6 +133,9 @@ fun StoreScreen(
                 }
                 TextButton(onClick = onAddDefaults) {
                     Text("Add Defaults")
+                }
+                TextButton(onClick = onSortStock) {
+                    Text("Sort")
                 }
             }
         }

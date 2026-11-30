@@ -145,44 +145,75 @@ class StoreTests {
         assertEquals(45, armor.price)
     }
 
+    // The default-stock tests read their expectations from defaultStock(), so the defaults can be
+    // retuned without the tests having to follow.
     @Test
-    fun addDefaultStockAddsAmmo() {
+    fun addDefaultStockAddsDefaults() {
         val store = Store("Mo's")
 
         store.addDefaultStock()
 
-        assertEquals(
-            listOf(ItemDataSource.ID_BULLETS, ItemDataSource.ID_SHELLS, ItemDataSource.ID_CELLS),
-            store.stock.map { it.template.id }
-        )
-        store.stock.forEach {
-            assertEquals(10, it.quantity)
-            assertEquals(1, it.price)
-        }
+        val defaults = Store.defaultStock()
+        assertEquals(defaults.map { it.template.id }, store.stock.map { it.template.id })
+        assertEquals(defaults.map { it.quantity }, store.stock.map { it.quantity })
+        assertEquals(defaults.map { it.price }, store.stock.map { it.price })
     }
 
     /** Items the store already carries are topped up, keeping their price, not listed twice. */
     @Test
     fun addDefaultStockTopsUpExisting() {
+        val defaults = Store.defaultStock()
+        val bulletsDefault = defaults.first { it.template.id == ItemDataSource.ID_BULLETS }
         val store = Store("Mo's")
-        val bullets = StockEntry(
-            ItemDataSource.getItemTemplateById(ItemDataSource.ID_BULLETS),
-            quantity = 2,
-            price = 5
-        )
+        val bullets = StockEntry(bulletsDefault.template, quantity = 2, price = 99)
         store.stock.add(bullets)
 
         store.addDefaultStock()
 
-        assertEquals(3, store.stock.size)
-        assertEquals(12, bullets.quantity)
-        assertEquals(5, bullets.price)
+        assertEquals(defaults.size, store.stock.size)
+        assertEquals(2 + bulletsDefault.quantity, bullets.quantity)
+        assertEquals(99, bullets.price)
 
         store.addDefaultStock()
 
-        assertEquals(3, store.stock.size)
-        assertEquals(22, bullets.quantity)
-        store.stock.filter { it !== bullets }.forEach { assertEquals(20, it.quantity) }
+        assertEquals(defaults.size, store.stock.size)
+        assertEquals(2 + 2 * bulletsDefault.quantity, bullets.quantity)
+        defaults.filter { it.template.id != ItemDataSource.ID_BULLETS }.forEach { default ->
+            val entry = store.stock.first { it.template.id == default.template.id }
+            assertEquals(2 * default.quantity, entry.quantity)
+        }
+    }
+
+    /** Two stores given the defaults must not share entries, or a sale in one drains the other. */
+    @Test
+    fun addDefaultStockGivesEachStoreItsOwnEntries() {
+        val first = Store("Mo's")
+        val second = Store("Crazy Wolfgang's")
+        first.addDefaultStock()
+        second.addDefaultStock()
+
+        first.stock[0].quantity = 0
+
+        assertEquals(Store.defaultStock()[0].quantity, second.stock[0].quantity)
+    }
+
+    @Test
+    fun sortStockByNameOrdersAlphabeticallyIgnoringCase() {
+        val store = Store("Mo's")
+        listOf(
+            ItemDataSource.ID_SHELLS,
+            ItemDataSource.ID_ASSAULT_RIFLE,
+            ItemDataSource.ID_BULLETS,
+            ItemDataSource.ID_ARMOR_LEATHER,
+        ).forEach {
+            store.stock.add(StockEntry(ItemDataSource.getItemTemplateById(it), quantity = 1, price = 1))
+        }
+
+        store.sortStockByName()
+
+        val names = store.stock.map { it.template.name }
+        assertEquals(names.sortedBy { it.lowercase() }, names)
+        assertEquals(4, names.size)
     }
 
     private fun rifleTemplate() =

@@ -160,6 +160,13 @@ class LocationViewModel(
         commit()
     }
 
+    /** Sorts the open store's stock alphabetically by item name. */
+    fun onSortStock() {
+        val store = activeStore() ?: return
+        store.sortStockByName()
+        commit()
+    }
+
     /** Restocks or re-prices an entry the open store already carries. */
     fun onEditStock(entryIndex: Int, quantity: Int, price: Int) {
         val entry = activeStore()?.stock?.getOrNull(entryIndex) ?: return

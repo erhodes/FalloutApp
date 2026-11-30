@@ -65,6 +65,11 @@ class Store(
         }
     }
 
+    /** Puts [stock] in alphabetical order by item name, ignoring case. */
+    fun sortStockByName() {
+        stock.sortBy { it.template.name.lowercase() }
+    }
+
     companion object {
         /**
          * What [addDefaultStock] adds. A function rather than a list so every call builds its own
