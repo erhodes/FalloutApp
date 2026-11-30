@@ -249,6 +249,7 @@ fun ServerApp(
                         onAddStock = { templateId, quantity, price ->
                             locationViewModel.onAddStock(templateId, quantity, price)
                         },
+                        onAddDefaults = { locationViewModel.onAddDefaultStock() },
                         onEditStock = { entryIndex, quantity, price ->
                             locationViewModel.onEditStock(entryIndex, quantity, price)
                         },

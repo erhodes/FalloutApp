@@ -145,6 +145,46 @@ class StoreTests {
         assertEquals(45, armor.price)
     }
 
+    @Test
+    fun addDefaultStockAddsAmmo() {
+        val store = Store("Mo's")
+
+        store.addDefaultStock()
+
+        assertEquals(
+            listOf(ItemDataSource.ID_BULLETS, ItemDataSource.ID_SHELLS, ItemDataSource.ID_CELLS),
+            store.stock.map { it.template.id }
+        )
+        store.stock.forEach {
+            assertEquals(10, it.quantity)
+            assertEquals(1, it.price)
+        }
+    }
+
+    /** Items the store already carries are topped up, keeping their price, not listed twice. */
+    @Test
+    fun addDefaultStockTopsUpExisting() {
+        val store = Store("Mo's")
+        val bullets = StockEntry(
+            ItemDataSource.getItemTemplateById(ItemDataSource.ID_BULLETS),
+            quantity = 2,
+            price = 5
+        )
+        store.stock.add(bullets)
+
+        store.addDefaultStock()
+
+        assertEquals(3, store.stock.size)
+        assertEquals(12, bullets.quantity)
+        assertEquals(5, bullets.price)
+
+        store.addDefaultStock()
+
+        assertEquals(3, store.stock.size)
+        assertEquals(22, bullets.quantity)
+        store.stock.filter { it !== bullets }.forEach { assertEquals(20, it.quantity) }
+    }
+
     private fun rifleTemplate() =
         ItemDataSource.getItemTemplateById(ItemDataSource.ID_ASSAULT_RIFLE)
 

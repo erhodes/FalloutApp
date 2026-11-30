@@ -61,11 +61,15 @@ object ItemDataSource {
     const val ID_FLAMER = 27
     const val ID_LASER_PISTOL_MK3 = 30
     const val ID_SHRIEKER_ROUNDS = 4013
+    const val ID_RATIONS_IRRADIATED = 1995
     const val ID_RATIONS = 1996
     const val ID_CAPS = 1997
     const val ID_MEDICAL_SUPPLIES = 1998
     const val ID_PARTS = 1999
     const val ID_TALISMAN = 3023
+    const val ID_BULLETS = 4000
+    const val ID_SHELLS = 4001
+    const val ID_CELLS = 4002
     init {
         // weapons
         itemMap[0] = WeaponTemplate(

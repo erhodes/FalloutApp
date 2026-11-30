@@ -46,4 +46,39 @@ class Store(
         entry.quantity--
         return PurchaseResult.Success(item)
     }
+
+    /**
+     * Stocks the store with [defaultStock], so a GM setting up a new store doesn't have to add the
+     * staples one at a time.
+     *
+     * An item the store already carries is topped up rather than listed twice, and keeps the price
+     * the GM gave it; anything else is added at the default quantity and price.
+     */
+    fun addDefaultStock() {
+        defaultStock().forEach { default ->
+            val existing = stock.firstOrNull { it.template.id == default.template.id }
+            if (existing != null) {
+                existing.quantity += default.quantity
+            } else {
+                stock.add(default)
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * What [addDefaultStock] adds. A function rather than a list so every call builds its own
+         * entries: [StockEntry] is mutable, and a shared instance would let a sale in one store
+         * drain the stock of every other.
+         */
+        fun defaultStock() = listOf(
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_BULLETS), quantity = 40, price = 1),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_SHELLS), quantity = 40, price = 1),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CELLS), quantity = 40, price = 1),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_RATIONS), quantity = 40, price = 4),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_RATIONS_IRRADIATED), quantity = 50, price = 2),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_PARTS), quantity = 50, price = 2),
+            StockEntry(ItemDataSource.getItemTemplateById(ItemDataSource.ID_MEDICAL_SUPPLIES), quantity = 50, price = 2),
+        )
+    }
 }

@@ -153,6 +153,13 @@ class LocationViewModel(
         commit()
     }
 
+    /** Fills the open store with the standard stock - see [Store.addDefaultStock]. */
+    fun onAddDefaultStock() {
+        val store = activeStore() ?: return
+        store.addDefaultStock()
+        commit()
+    }
+
     /** Restocks or re-prices an entry the open store already carries. */
     fun onEditStock(entryIndex: Int, quantity: Int, price: Int) {
         val entry = activeStore()?.stock?.getOrNull(entryIndex) ?: return
