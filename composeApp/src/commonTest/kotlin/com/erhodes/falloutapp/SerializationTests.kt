@@ -3,11 +3,14 @@ package com.erhodes.falloutapp
 import com.erhodes.falloutapp.data.DataManager
 import com.erhodes.falloutapp.data.EnemyDataSource
 import com.erhodes.falloutapp.data.ItemDataSource
+import com.erhodes.falloutapp.model.BasicItem
 import com.erhodes.falloutapp.model.Character
 import com.erhodes.falloutapp.model.Encounter
 import com.erhodes.falloutapp.model.Enemy
+import com.erhodes.falloutapp.model.ItemContainer
 import com.erhodes.falloutapp.model.PlayerCharacter
 import com.erhodes.falloutapp.model.StackableItem
+import com.erhodes.falloutapp.model.Weapon
 import com.erhodes.falloutapp.model.condition.Condition
 import com.erhodes.falloutapp.model.condition.ConditionTemplate
 import com.erhodes.falloutapp.model.condition.ScalableCondition
@@ -26,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SerializationTests {
     val json: Json = Json {
@@ -93,6 +97,9 @@ class SerializationTests {
         val well = BasicFeature(name = "Water Well", description = "Hand-cranked, brackish.")
         val trader = Store(name = "Mo's Trading Post", description = "Buys scrap, sells ammo.")
         val vertibird = Vehicle(name = "Vertibird", description = "Patched rotors.")
+        vertibird.storage.add(
+            StackableItem(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CAPS), 40)
+        )
         val settlement = Settlement(
             name = "Honeywell",
             description = "A walled farming town.",
@@ -122,6 +129,57 @@ class SerializationTests {
         assertEquals(vertibird.id, deserializedVertibird.id)
         assertEquals("Vertibird", deserializedVertibird.name)
         assertEquals("Patched rotors.", deserializedVertibird.description)
+        assertEquals(Vehicle.DEFAULT_STORAGE_LOAD, deserializedVertibird.storage.maxLoad)
+        val cargo = deserializedVertibird.storage.items.single()
+        assertIs<StackableItem>(cargo)
+        assertEquals(ItemDataSource.ID_CAPS, cargo.template.id)
+        assertEquals(40, cargo.count)
+    }
+
+    /**
+     * An ItemContainer holds Items through the polymorphic Item interface, so each one has to come
+     * back as its own subtype with its own state.
+     */
+    @Test
+    fun serializeItemContainer() {
+        val container = ItemContainer(maxLoad = 12)
+        container.add(BasicItem(ItemDataSource.getItemTemplateById(ItemDataSource.ID_BATTLE_STANDARD)))
+        container.add(Weapon(ItemDataSource.getItemTemplateById(ItemDataSource.ID_ASSAULT_RIFLE), 7))
+        container.add(StackableItem(ItemDataSource.getItemTemplateById(ItemDataSource.ID_PARTS), 13))
+
+        val jsonString = json.encodeToString(container)
+        println(jsonString)
+
+        val deserialized = json.decodeFromString<ItemContainer>(jsonString)
+        assertEquals(12, deserialized.maxLoad)
+        assertEquals(3, deserialized.items.size)
+        assertEquals(container.currentLoad, deserialized.currentLoad)
+
+        val standard = deserialized.items[0]
+        assertIs<BasicItem>(standard)
+        assertEquals(ItemDataSource.ID_BATTLE_STANDARD, standard.template.id)
+
+        val rifle = deserialized.items[1]
+        assertIs<Weapon>(rifle)
+        assertEquals(ItemDataSource.ID_ASSAULT_RIFLE, rifle.template.id)
+        assertEquals(7, rifle.ammo)
+
+        val parts = deserialized.items[2]
+        assertIs<StackableItem>(parts)
+        assertEquals(ItemDataSource.ID_PARTS, parts.template.id)
+        assertEquals(13, parts.count)
+    }
+
+    /** Vehicles saved before storage existed have no "storage" key; they get an empty default hold. */
+    @Test
+    fun deserializeVehicleWithoutStorage() {
+        val legacy = """{"type":"basic_location","name":"Wastes","id":"legacy-wastes","features":[{"type":"vehicle","name":"Truck","id":"legacy-truck"}]}"""
+
+        val deserialized = json.decodeFromString<Location>(legacy)
+        val truck = deserialized.features.single()
+        assertIs<Vehicle>(truck)
+        assertEquals(Vehicle.DEFAULT_STORAGE_LOAD, truck.storage.maxLoad)
+        assertTrue(truck.storage.items.isEmpty())
     }
 
     /** Rows written before features existed have no "features" key; they must still decode. */
