@@ -498,12 +498,12 @@ object ItemDataSource {
             durability = 7,
             toughness = 1
         )
-        itemMap[1003] = ArmorTemplate(
+        itemMap[1005] = ArmorTemplate(
             name = "T-51 Power Armor",
             description = "Manufactured by West-Tek, this iconic armor was the most successful and widely manufactured model of power armor.",
             load = 5,
             tier = 3,
-            id = 1003,
+            id = 1005,
             durability = 8,
             toughness = 2,
             abilities = listOf(Powered(), RadResistant(2), Loud(2), Complicated(2))
