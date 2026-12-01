@@ -8,6 +8,7 @@ import com.erhodes.falloutapp.model.campaign.Location
 import com.erhodes.falloutapp.model.campaign.PurchaseResult
 import com.erhodes.falloutapp.model.campaign.StockEntry
 import com.erhodes.falloutapp.model.campaign.Store
+import com.erhodes.falloutapp.model.campaign.Vehicle
 import com.erhodes.falloutapp.repository.CampaignRepository
 import com.erhodes.falloutapp.repository.CharacterRepository
 import com.erhodes.falloutapp.repository.LocationRepository
@@ -58,6 +59,10 @@ class LocationViewModel(
     private val _savedLocations = MutableStateFlow<List<Location>>(emptyList())
     val savedLocations = _savedLocations.asStateFlow()
 
+    /** Where a vehicle in the active location can be moved: every saved location but this one. */
+    private val _moveDestinations = MutableStateFlow<List<LocationSummaryUiState>>(emptyList())
+    val moveDestinations = _moveDestinations.asStateFlow()
+
     init {
         // The campaign (and its current location) loads asynchronously, so follow its changes
         // rather than trusting the value seen at construction.
@@ -65,6 +70,9 @@ class LocationViewModel(
             campaignRepo.changes.collect {
                 _currentLocationId.value = campaignRepo.activeCampaign.currentLocation.id
             }
+        }
+        scope.launch {
+            savedLocations.collect { _moveDestinations.value = buildMoveDestinations() }
         }
     }
 
@@ -97,6 +105,7 @@ class LocationViewModel(
         val feature = when (type) {
             FeatureType.BASIC -> BasicFeature(name = name, description = description)
             FeatureType.STORE -> Store(name = name, description = description)
+            FeatureType.VEHICLE -> Vehicle(name = name, description = description)
         }
         activeLocation.features.add(feature)
         commit()
@@ -107,6 +116,38 @@ class LocationViewModel(
         // Drop the selection too, or the store screen would keep showing a deleted store.
         if (activeStoreId == id) activeStoreId = null
         commit()
+    }
+
+    /**
+     * Moves the vehicle [featureId] out of the active location and into [destinationId], saving
+     * both ends.
+     *
+     * The players' current location is held in memory by the campaign (the server answers from it
+     * and saves it after a purchase), and is usually a different instance from the copies loaded
+     * here. So when either end of the move is that location, the campaign's copy is updated too -
+     * otherwise players wouldn't see the change, and the next purchase would save the stale copy
+     * over it.
+     */
+    fun onMoveFeature(featureId: String, destinationId: String) {
+        val vehicle = activeLocation.features
+            .filterIsInstance<Vehicle>()
+            .firstOrNull { it.id == featureId } ?: return
+        val source = activeLocation
+        scope.launch {
+            val current = campaignRepo.activeCampaign.currentLocation
+            val destination = current.takeIf { it.id == destinationId }
+                ?: repo.loadLocation(destinationId)
+                ?: return@launch
+            if (!vehicle.moveTo(source, destination)) return@launch
+            if (current.id == source.id && current !== source) {
+                current.features.removeAll { it.id == featureId }
+            }
+            repo.saveLocation(destination)
+            // Saved explicitly: commit() saves whichever location is active *now*, and the GM may
+            // have switched away while the destination was loading.
+            repo.saveLocation(source)
+            commit()
+        }
     }
 
     /** Points the store screen at one of the active location's stores. */
@@ -204,6 +245,10 @@ class LocationViewModel(
 
     private fun buildStoreState() = activeStore()?.let { StoreUiState.from(it) }
 
+    private fun buildMoveDestinations() = _savedLocations.value
+        .filter { it.id != activeLocation.id }
+        .map { LocationSummaryUiState(id = it.id, name = it.name) }
+
     // Caps live in the character's inventory as a stackable, so each buyer's spending money has to
     // be totalled up the same way a purchase does.
     private fun buildBuyers() = characterRepo.characters.map {
@@ -216,6 +261,8 @@ class LocationViewModel(
             _activeStoreState.update { buildStoreState() }
             // Republished alongside the rest: a purchase changes the buyer's caps.
             _buyers.update { buildBuyers() }
+            // Depends on which location is active, not just the saved list.
+            _moveDestinations.update { buildMoveDestinations() }
         }
     }
 

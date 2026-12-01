@@ -33,6 +33,14 @@ sealed interface LocationUiState {
     }
 }
 
+/**
+ * Just enough of a location to name it in a list, e.g. the destinations a vehicle can be moved to.
+ */
+data class LocationSummaryUiState(
+    val id: String,
+    val name: String,
+)
+
 data class BasicLocationUiState(
     override val id: String,
     override val name: String,

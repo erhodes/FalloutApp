@@ -3,6 +3,7 @@ package com.erhodes.falloutapp.presentation
 import com.erhodes.falloutapp.model.campaign.BasicFeature
 import com.erhodes.falloutapp.model.campaign.Feature
 import com.erhodes.falloutapp.model.campaign.Store
+import com.erhodes.falloutapp.model.campaign.Vehicle
 
 /**
  * Mirrors the [Feature] hierarchy the way [LocationUiState] mirrors
@@ -20,6 +21,11 @@ sealed interface FeatureUiState {
     companion object {
         fun from(feature: Feature): FeatureUiState = when (feature) {
             is Store -> StoreUiState.from(feature)
+            is Vehicle -> VehicleUiState(
+                id = feature.id,
+                name = feature.name,
+                description = feature.description
+            )
             is BasicFeature -> BasicFeatureUiState(
                 id = feature.id,
                 name = feature.name,
@@ -37,6 +43,7 @@ sealed interface FeatureUiState {
 enum class FeatureType(val label: String) {
     BASIC("Feature"),
     STORE("Store"),
+    VEHICLE("Vehicle"),
 }
 
 data class BasicFeatureUiState(
@@ -45,6 +52,15 @@ data class BasicFeatureUiState(
     override val description: String,
 ) : FeatureUiState {
     override val type = FeatureType.BASIC
+}
+
+/** A [Vehicle] - displayed like a basic feature, but the GM's screen offers to move it. */
+data class VehicleUiState(
+    override val id: String,
+    override val name: String,
+    override val description: String,
+) : FeatureUiState {
+    override val type = FeatureType.VEHICLE
 }
 
 data class StoreUiState(

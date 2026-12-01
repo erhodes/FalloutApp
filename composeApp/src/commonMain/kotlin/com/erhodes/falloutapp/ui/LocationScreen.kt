@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -16,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,13 +30,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import com.erhodes.falloutapp.presentation.BasicFeatureUiState
 import com.erhodes.falloutapp.presentation.BasicLocationUiState
 import com.erhodes.falloutapp.presentation.FeatureType
 import com.erhodes.falloutapp.presentation.FeatureUiState
+import com.erhodes.falloutapp.presentation.LocationSummaryUiState
 import com.erhodes.falloutapp.presentation.LocationUiState
 import com.erhodes.falloutapp.presentation.SettlementUiState
 import com.erhodes.falloutapp.presentation.StoreUiState
+import com.erhodes.falloutapp.presentation.VehicleUiState
 import com.erhodes.falloutapp.ui.theme.Dimens
 import com.erhodes.falloutapp.ui.theme.FalloutAppTheme
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -43,6 +51,9 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  *
  * @param readOnly when true the location is owned elsewhere (e.g. fetched from the server), so
  * every control that would mutate it is hidden and the location is only displayed.
+ * @param moveDestinations the other locations a vehicle here can be moved to.
+ * @param onMoveFeature moves a vehicle to the location with the given id. Only the GM passes this,
+ * so a vehicle's Move button shows only when it's present and the screen isn't [readOnly].
  */
 @Composable
 fun LocationScreen(
@@ -51,6 +62,8 @@ fun LocationScreen(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit = { _, _, _ -> },
     onRemoveFeature: (id: String) -> Unit = {},
     onOpenStore: ((id: String) -> Unit)? = null,
+    moveDestinations: List<LocationSummaryUiState> = emptyList(),
+    onMoveFeature: ((featureId: String, locationId: String) -> Unit)? = null,
     readOnly: Boolean = false,
 ) {
     Column {
@@ -64,6 +77,8 @@ fun LocationScreen(
             onAddFeature = onAddFeature,
             onRemoveFeature = onRemoveFeature,
             onOpenStore = onOpenStore,
+            moveDestinations = moveDestinations,
+            onMoveFeature = onMoveFeature,
             readOnly = readOnly
         )
     }
@@ -76,6 +91,8 @@ fun SettlementScreen(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit = { _, _, _ -> },
     onRemoveFeature: (id: String) -> Unit = {},
     onOpenStore: ((id: String) -> Unit)? = null,
+    moveDestinations: List<LocationSummaryUiState> = emptyList(),
+    onMoveFeature: ((featureId: String, locationId: String) -> Unit)? = null,
     readOnly: Boolean = false,
 ) {
     Column {
@@ -95,6 +112,8 @@ fun SettlementScreen(
             onAddFeature = onAddFeature,
             onRemoveFeature = onRemoveFeature,
             onOpenStore = onOpenStore,
+            moveDestinations = moveDestinations,
+            onMoveFeature = onMoveFeature,
             readOnly = readOnly
         )
     }
@@ -174,6 +193,8 @@ private fun FeatureSection(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit,
     onRemoveFeature: (id: String) -> Unit,
     onOpenStore: ((id: String) -> Unit)?,
+    moveDestinations: List<LocationSummaryUiState>,
+    onMoveFeature: ((featureId: String, locationId: String) -> Unit)?,
     readOnly: Boolean,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -203,6 +224,8 @@ private fun FeatureSection(
                 feature = feature,
                 onRemoveFeature = onRemoveFeature,
                 onOpenStore = onOpenStore,
+                moveDestinations = moveDestinations,
+                onMoveFeature = onMoveFeature,
                 readOnly = readOnly
             )
         }
@@ -223,8 +246,11 @@ private fun FeatureRow(
     feature: FeatureUiState,
     onRemoveFeature: (id: String) -> Unit,
     onOpenStore: ((id: String) -> Unit)?,
+    moveDestinations: List<LocationSummaryUiState>,
+    onMoveFeature: ((featureId: String, locationId: String) -> Unit)?,
     readOnly: Boolean,
 ) {
+    var showMoveDialog by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -259,6 +285,13 @@ private fun FeatureRow(
                 Text("Open")
             }
         }
+        // Moving is a GM action: it needs a callback (only the GM's screen passes one) and an
+        // editable screen.
+        if (feature.type == FeatureType.VEHICLE && !readOnly && onMoveFeature != null) {
+            TextButton(onClick = { showMoveDialog = true }) {
+                Text("Move")
+            }
+        }
         if (!readOnly) {
             IconButton(onClick = { onRemoveFeature(feature.id) }) {
                 Icon(
@@ -268,6 +301,84 @@ private fun FeatureRow(
             }
         }
     }
+    if (showMoveDialog && onMoveFeature != null) {
+        MoveFeatureDialog(
+            featureName = feature.name,
+            destinations = moveDestinations,
+            onDismiss = { showMoveDialog = false },
+            onConfirm = { locationId ->
+                onMoveFeature(feature.id, locationId)
+                showMoveDialog = false
+            }
+        )
+    }
+}
+
+/** Lists the locations a feature can be moved to; Confirm moves it to the selected one. */
+@Composable
+private fun MoveFeatureDialog(
+    featureName: String,
+    destinations: List<LocationSummaryUiState>,
+    onDismiss: () -> Unit,
+    onConfirm: (locationId: String) -> Unit,
+) {
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Move $featureName") },
+        text = {
+            if (destinations.isEmpty()) {
+                Text(
+                    text = "No other locations.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .selectableGroup()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    destinations.forEach { destination ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = destination.id == selectedId,
+                                    onClick = { selectedId = destination.id },
+                                    role = Role.RadioButton
+                                )
+                                .padding(vertical = Dimens.paddingSmall),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = destination.id == selectedId,
+                                // The row handles the click, so the button doesn't need its own.
+                                onClick = null
+                            )
+                            Text(
+                                text = destination.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = Dimens.paddingSmall)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { selectedId?.let(onConfirm) },
+                enabled = selectedId != null
+            ) {
+                Text("Confirm")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 /** Picks the subclass to create along with its name and description. */
@@ -357,9 +468,18 @@ fun SettlementScreenPreview() {
                         id = "preview-post",
                         name = "Trading Post",
                         description = "Buys scrap, sells ammo."
+                    ),
+                    VehicleUiState(
+                        id = "preview-vertibird",
+                        name = "Vertibird",
+                        description = "Patched rotors, half a tank."
                     )
                 )
-            )
+            ),
+            moveDestinations = listOf(
+                LocationSummaryUiState(id = "preview-wastes", name = "The Wastes")
+            ),
+            onMoveFeature = { _, _ -> }
         )
     }
 }

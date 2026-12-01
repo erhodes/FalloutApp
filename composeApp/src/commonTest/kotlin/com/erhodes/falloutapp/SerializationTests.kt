@@ -16,6 +16,7 @@ import com.erhodes.falloutapp.model.campaign.Location
 import com.erhodes.falloutapp.model.campaign.Settlement
 import com.erhodes.falloutapp.model.campaign.StockEntry
 import com.erhodes.falloutapp.model.campaign.Store
+import com.erhodes.falloutapp.model.campaign.Vehicle
 import com.erhodes.falloutapp.network.StorePurchaseOutcome
 import com.erhodes.falloutapp.network.StorePurchaseRequest
 import com.erhodes.falloutapp.network.StorePurchaseResponse
@@ -91,10 +92,11 @@ class SerializationTests {
     fun serializeLocationFeatures() {
         val well = BasicFeature(name = "Water Well", description = "Hand-cranked, brackish.")
         val trader = Store(name = "Mo's Trading Post", description = "Buys scrap, sells ammo.")
+        val vertibird = Vehicle(name = "Vertibird", description = "Patched rotors.")
         val settlement = Settlement(
             name = "Honeywell",
             description = "A walled farming town.",
-            features = mutableListOf(well, trader)
+            features = mutableListOf(well, trader, vertibird)
         )
 
         val jsonString = json.encodeToString<Location>(settlement)
@@ -102,7 +104,7 @@ class SerializationTests {
 
         val deserialized = json.decodeFromString<Location>(jsonString)
         assertIs<Settlement>(deserialized)
-        assertEquals(2, deserialized.features.size)
+        assertEquals(3, deserialized.features.size)
 
         val deserializedWell = deserialized.features[0]
         assertIs<BasicFeature>(deserializedWell)
@@ -114,6 +116,12 @@ class SerializationTests {
         assertIs<Store>(deserializedTrader)
         assertEquals(trader.id, deserializedTrader.id)
         assertEquals("Mo's Trading Post", deserializedTrader.name)
+
+        val deserializedVertibird = deserialized.features[2]
+        assertIs<Vehicle>(deserializedVertibird)
+        assertEquals(vertibird.id, deserializedVertibird.id)
+        assertEquals("Vertibird", deserializedVertibird.name)
+        assertEquals("Patched rotors.", deserializedVertibird.description)
     }
 
     /** Rows written before features existed have no "features" key; they must still decode. */

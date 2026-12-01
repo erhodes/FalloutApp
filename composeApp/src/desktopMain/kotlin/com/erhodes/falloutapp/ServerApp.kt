@@ -194,6 +194,13 @@ fun ServerApp(
             }
             composable(route = ServerScreen.LocationScreen.name) {
                 val locationState by locationViewModel.activeLocationState.collectAsState()
+                val moveDestinations by locationViewModel.moveDestinations.collectAsState()
+                // The move dialog lists saved locations, so make sure they're loaded even if this
+                // screen was reached without going through the location list.
+                LaunchedEffect(Unit) { locationViewModel.loadSavedLocations() }
+                val onMoveFeature = { featureId: String, locationId: String ->
+                    locationViewModel.onMoveFeature(featureId, locationId)
+                }
                 val state = locationState
                 if (state is SettlementUiState) {
                     SettlementScreen(
@@ -208,7 +215,9 @@ fun ServerApp(
                         onOpenStore = { id ->
                             locationViewModel.onOpenStore(id)
                             navController.navigate(ServerScreen.StoreScreen.name)
-                        }
+                        },
+                        moveDestinations = moveDestinations,
+                        onMoveFeature = onMoveFeature
                     )
                 } else {
                     LocationScreen(
@@ -223,7 +232,9 @@ fun ServerApp(
                         onOpenStore = { id ->
                             locationViewModel.onOpenStore(id)
                             navController.navigate(ServerScreen.StoreScreen.name)
-                        }
+                        },
+                        moveDestinations = moveDestinations,
+                        onMoveFeature = onMoveFeature
                     )
                 }
             }
