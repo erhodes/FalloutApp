@@ -1,13 +1,18 @@
 package com.erhodes.falloutapp.server
 
 import com.erhodes.falloutapp.data.DataManager
+import com.erhodes.falloutapp.data.ItemDataSource
 import com.erhodes.falloutapp.model.PlayerCharacter
 import com.erhodes.falloutapp.model.User
 import com.erhodes.falloutapp.model.campaign.PurchaseResult
 import com.erhodes.falloutapp.model.campaign.Store
+import com.erhodes.falloutapp.model.campaign.Vehicle
 import com.erhodes.falloutapp.network.StorePurchaseOutcome
 import com.erhodes.falloutapp.network.StorePurchaseRequest
 import com.erhodes.falloutapp.network.StorePurchaseResponse
+import com.erhodes.falloutapp.network.VehicleAddItemRequest
+import com.erhodes.falloutapp.network.VehicleAddItemResponse
+import com.erhodes.falloutapp.network.describeItemsAdded
 import com.erhodes.falloutapp.repository.CampaignRepository
 import com.erhodes.falloutapp.repository.CharacterRepository
 import com.erhodes.falloutapp.repository.EncounterRepository
@@ -168,6 +173,48 @@ fun Application.falloutModule(
                     )
                 }
                 call.respond(response)
+            }
+            /**
+             * Puts new items into a vehicle at the active location for a player. As with purchases,
+             * the server owns the location, so it decides what fits and persists only a change that
+             * actually happened.
+             */
+            post("/vehicle/add") {
+                val request = call.receive<VehicleAddItemRequest>()
+                AppLogger.d(
+                    "Eric",
+                    "vehicle add: ${request.quantity} of template ${request.templateId} " +
+                        "into vehicle ${request.vehicleId}"
+                )
+                val location = campaignRepository.activeCampaign.currentLocation
+                val vehicle = location.features
+                    .filterIsInstance<Vehicle>()
+                    .firstOrNull { it.id == request.vehicleId }
+                if (vehicle == null) {
+                    call.respond(VehicleAddItemResponse(false, "That vehicle isn't here any more."))
+                    return@post
+                }
+                // getItemTemplateById throws on an unknown id, and the id came off the wire.
+                val template = runCatching {
+                    ItemDataSource.getItemTemplateById(request.templateId)
+                }.getOrNull()
+                if (template == null) {
+                    call.respond(VehicleAddItemResponse(false, "That item doesn't exist."))
+                    return@post
+                }
+                if (request.quantity < 1) {
+                    call.respond(VehicleAddItemResponse(false, "Add at least one."))
+                    return@post
+                }
+
+                val added = vehicle.storage.addNew(template, request.quantity)
+                val message = describeItemsAdded(template.name, request.quantity, added)
+                if (added > 0) {
+                    locationRepository.saveLocation(location)
+                    call.respond(VehicleAddItemResponse(true, message, location))
+                } else {
+                    call.respond(VehicleAddItemResponse(false, message))
+                }
             }
         }
     }

@@ -48,6 +48,25 @@ class ItemContainer(
         return true
     }
 
+    /**
+     * Adds [quantity] brand-new items made from [template], and returns how many went in.
+     *
+     * A stackable goes in as a single stack, so it's all or nothing. Anything else goes in one item
+     * at a time and stops at the first that doesn't fit, keeping the ones that did - the return
+     * value tells the caller whether that happened. Nothing is added when [quantity] is below 1.
+     */
+    fun addNew(template: ItemTemplate, quantity: Int): Int {
+        if (quantity < 1) return 0
+        if (template is StackableItemTemplate) {
+            return if (add(StackableItem(template, quantity))) quantity else 0
+        }
+        var added = 0
+        while (added < quantity && add(template.createItem())) {
+            added++
+        }
+        return added
+    }
+
     /** Takes [item] out of the container. Returns false if it wasn't in here. */
     fun remove(item: Item): Boolean {
         // By identity, like Character's inventory: two items of the same template are still

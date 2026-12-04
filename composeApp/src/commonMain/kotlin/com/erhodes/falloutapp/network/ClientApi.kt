@@ -117,6 +117,26 @@ class ClientApi(private val httpClient: HttpClient) {
         }
     }
 
+    /**
+     * Asks the server to put new items into a vehicle at the campaign's current location. Anything
+     * short of a 2xx is reported as an unsuccessful response rather than thrown.
+     */
+    suspend fun addItemToVehicle(request: VehicleAddItemRequest): VehicleAddItemResponse {
+        AppLogger.d("Eric", "adding ${request.quantity} of ${request.templateId} to vehicle ${request.vehicleId}")
+
+        val httpResponse = httpClient.post("/campaign/vehicle/add") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+
+        AppLogger.d("Eric", "got response $httpResponse")
+        return if (httpResponse.status.value in 200..299) {
+            httpResponse.body<VehicleAddItemResponse>()
+        } else {
+            VehicleAddItemResponse(success = false, message = "The server didn't answer.")
+        }
+    }
+
     suspend fun getActiveLocation(): Location {
         AppLogger.d("Eric","getting active location")
 

@@ -62,6 +62,7 @@ fun LocationScreen(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit = { _, _, _ -> },
     onRemoveFeature: (id: String) -> Unit = {},
     onOpenStore: ((id: String) -> Unit)? = null,
+    onOpenVehicle: ((id: String) -> Unit)? = null,
     moveDestinations: List<LocationSummaryUiState> = emptyList(),
     onMoveFeature: ((featureId: String, locationId: String) -> Unit)? = null,
     readOnly: Boolean = false,
@@ -77,6 +78,7 @@ fun LocationScreen(
             onAddFeature = onAddFeature,
             onRemoveFeature = onRemoveFeature,
             onOpenStore = onOpenStore,
+            onOpenVehicle = onOpenVehicle,
             moveDestinations = moveDestinations,
             onMoveFeature = onMoveFeature,
             readOnly = readOnly
@@ -91,6 +93,7 @@ fun SettlementScreen(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit = { _, _, _ -> },
     onRemoveFeature: (id: String) -> Unit = {},
     onOpenStore: ((id: String) -> Unit)? = null,
+    onOpenVehicle: ((id: String) -> Unit)? = null,
     moveDestinations: List<LocationSummaryUiState> = emptyList(),
     onMoveFeature: ((featureId: String, locationId: String) -> Unit)? = null,
     readOnly: Boolean = false,
@@ -112,6 +115,7 @@ fun SettlementScreen(
             onAddFeature = onAddFeature,
             onRemoveFeature = onRemoveFeature,
             onOpenStore = onOpenStore,
+            onOpenVehicle = onOpenVehicle,
             moveDestinations = moveDestinations,
             onMoveFeature = onMoveFeature,
             readOnly = readOnly
@@ -193,6 +197,7 @@ private fun FeatureSection(
     onAddFeature: (type: FeatureType, name: String, description: String) -> Unit,
     onRemoveFeature: (id: String) -> Unit,
     onOpenStore: ((id: String) -> Unit)?,
+    onOpenVehicle: ((id: String) -> Unit)?,
     moveDestinations: List<LocationSummaryUiState>,
     onMoveFeature: ((featureId: String, locationId: String) -> Unit)?,
     readOnly: Boolean,
@@ -224,6 +229,7 @@ private fun FeatureSection(
                 feature = feature,
                 onRemoveFeature = onRemoveFeature,
                 onOpenStore = onOpenStore,
+                onOpenVehicle = onOpenVehicle,
                 moveDestinations = moveDestinations,
                 onMoveFeature = onMoveFeature,
                 readOnly = readOnly
@@ -246,6 +252,7 @@ private fun FeatureRow(
     feature: FeatureUiState,
     onRemoveFeature: (id: String) -> Unit,
     onOpenStore: ((id: String) -> Unit)?,
+    onOpenVehicle: ((id: String) -> Unit)?,
     moveDestinations: List<LocationSummaryUiState>,
     onMoveFeature: ((featureId: String, locationId: String) -> Unit)?,
     readOnly: Boolean,
@@ -283,6 +290,13 @@ private fun FeatureRow(
         if (feature.type == FeatureType.STORE && onOpenStore != null) {
             TextButton(onClick = { onOpenStore(feature.id) }) {
                 Text("Open")
+            }
+        }
+        // Anyone can look in a vehicle - players included, on a read-only location - as long as
+        // the caller gave us somewhere to go.
+        if (feature.type == FeatureType.VEHICLE && onOpenVehicle != null) {
+            TextButton(onClick = { onOpenVehicle(feature.id) }) {
+                Text("Manage")
             }
         }
         // Moving is a GM action: it needs a callback (only the GM's screen passes one) and an

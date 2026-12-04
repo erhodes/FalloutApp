@@ -45,7 +45,8 @@ enum class FalloutScreen(val title: StringResource) {
     Login(title = Res.string.login),
     EncounterScreen(title = Res.string.encounters),
     LocationScreen(title = Res.string.location_screen),
-    StoreScreen(title = Res.string.store)
+    StoreScreen(title = Res.string.store),
+    VehicleScreen(title = Res.string.vehicle)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -313,8 +314,34 @@ fun FalloutApp(
                         remoteLocationViewModel.onOpenStore(id)
                         navController.navigate(FalloutScreen.StoreScreen.name)
                     },
+                    onOpenVehicle = { id ->
+                        remoteLocationViewModel.onOpenVehicle(id)
+                        navController.navigate(FalloutScreen.VehicleScreen.name)
+                    },
                     readOnly = true
                 )
+            }
+            composable(route = FalloutScreen.VehicleScreen.name) {
+                val vehicleState by remoteLocationViewModel.activeVehicleState.collectAsState()
+                val message by remoteLocationViewModel.vehicleMessage.collectAsState()
+                val state = vehicleState
+                // The GM can move or delete the vehicle, or move the party on, while this is open.
+                if (state == null) {
+                    Text("This vehicle is no longer here.")
+                } else {
+                    VehicleScreen(
+                        state = state,
+                        templates = itemViewModel.getAvailableItems(),
+                        message = message,
+                        onDismissMessage = { remoteLocationViewModel.onDismissVehicleMessage() },
+                        onAddItem = { templateId, quantity ->
+                            remoteLocationViewModel.onAddVehicleItem(templateId, quantity)
+                        },
+                        // Players can add cargo; removing it is the GM's call.
+                        canAddItems = true,
+                        canRemoveItems = false
+                    )
+                }
             }
             composable(route = FalloutScreen.StoreScreen.name) {
                 val storeState by remoteLocationViewModel.activeStoreState.collectAsState()

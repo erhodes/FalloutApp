@@ -40,6 +40,7 @@ import com.erhodes.falloutapp.ui.ManageConditionsScreen
 import com.erhodes.falloutapp.ui.SettlementScreen
 import com.erhodes.falloutapp.ui.StoreScreen
 import com.erhodes.falloutapp.ui.UserListScreen
+import com.erhodes.falloutapp.ui.VehicleScreen
 import falloutapp.composeapp.generated.resources.Res
 import falloutapp.composeapp.generated.resources.add_enemy
 import falloutapp.composeapp.generated.resources.back_button
@@ -51,6 +52,7 @@ import falloutapp.composeapp.generated.resources.locations
 import falloutapp.composeapp.generated.resources.manage_conditions
 import falloutapp.composeapp.generated.resources.store
 import falloutapp.composeapp.generated.resources.user_list
+import falloutapp.composeapp.generated.resources.vehicle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,6 +66,7 @@ enum class ServerScreen(val title: StringResource) {
     LocationListScreen(title = Res.string.locations),
     LocationScreen(title = Res.string.location),
     StoreScreen(title = Res.string.store),
+    VehicleScreen(title = Res.string.vehicle),
     ManageConditionsScreen(title = Res.string.manage_conditions)
 }
 
@@ -201,6 +204,10 @@ fun ServerApp(
                 val onMoveFeature = { featureId: String, locationId: String ->
                     locationViewModel.onMoveFeature(featureId, locationId)
                 }
+                val onOpenVehicle = { id: String ->
+                    locationViewModel.onOpenVehicle(id)
+                    navController.navigate(ServerScreen.VehicleScreen.name)
+                }
                 val state = locationState
                 if (state is SettlementUiState) {
                     SettlementScreen(
@@ -216,6 +223,7 @@ fun ServerApp(
                             locationViewModel.onOpenStore(id)
                             navController.navigate(ServerScreen.StoreScreen.name)
                         },
+                        onOpenVehicle = onOpenVehicle,
                         moveDestinations = moveDestinations,
                         onMoveFeature = onMoveFeature
                     )
@@ -233,6 +241,7 @@ fun ServerApp(
                             locationViewModel.onOpenStore(id)
                             navController.navigate(ServerScreen.StoreScreen.name)
                         },
+                        onOpenVehicle = onOpenVehicle,
                         moveDestinations = moveDestinations,
                         onMoveFeature = onMoveFeature
                     )
@@ -270,6 +279,29 @@ fun ServerApp(
                         },
                         canBuy = true,
                         canEditStock = true
+                    )
+                }
+            }
+            composable(route = ServerScreen.VehicleScreen.name) {
+                val vehicleState by locationViewModel.activeVehicleState.collectAsState()
+                val message by locationViewModel.vehicleMessage.collectAsState()
+                val state = vehicleState
+                // Like a store, the vehicle can go away under the back stack - moved, deleted, or a
+                // different location selected.
+                if (state == null) {
+                    Text("No vehicle selected.")
+                } else {
+                    VehicleScreen(
+                        state = state,
+                        templates = itemViewModel.getAvailableItems(),
+                        message = message,
+                        onDismissMessage = { locationViewModel.onDismissVehicleMessage() },
+                        onAddItem = { templateId, quantity ->
+                            locationViewModel.onAddVehicleItem(templateId, quantity)
+                        },
+                        onRemoveItem = { index -> locationViewModel.onRemoveVehicleItem(index) },
+                        canAddItems = true,
+                        canRemoveItems = true
                     )
                 }
             }

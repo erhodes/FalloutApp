@@ -9,6 +9,8 @@ import com.erhodes.falloutapp.model.campaign.Campaign
 import com.erhodes.falloutapp.network.StorePurchaseOutcome
 import com.erhodes.falloutapp.network.StorePurchaseRequest
 import com.erhodes.falloutapp.network.StorePurchaseResponse
+import com.erhodes.falloutapp.network.VehicleAddItemRequest
+import com.erhodes.falloutapp.network.VehicleAddItemResponse
 import com.erhodes.falloutapp.util.AppLogger
 import io.ktor.client.network.sockets.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
@@ -183,6 +185,30 @@ class LoginRepository(
         }
         if (response.outcome == StorePurchaseOutcome.SUCCESS) {
             characterRepository.applyPurchase(character, response.templateId, response.price)
+            response.location?.let { locationRepository.setActiveLocation(it) }
+        }
+        return response
+    }
+
+    /**
+     * Asks the server to put [quantity] new items made from [templateId] into a vehicle. The server
+     * owns the location, so the location it sends back replaces the cached one, which is how the new
+     * cargo shows up on the player's screen.
+     */
+    suspend fun addItemToVehicle(
+        vehicleId: String,
+        templateId: Int,
+        quantity: Int
+    ): VehicleAddItemResponse {
+        val response = try {
+            dataSource.addItemToVehicle(VehicleAddItemRequest(vehicleId, templateId, quantity))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A timeout, a dead connection, or never having logged in - nothing was added.
+            VehicleAddItemResponse(success = false, message = "The server didn't answer.")
+        }
+        if (response.success) {
             response.location?.let { locationRepository.setActiveLocation(it) }
         }
         return response

@@ -1,5 +1,6 @@
 package com.erhodes.falloutapp.presentation
 
+import com.erhodes.falloutapp.model.StackableItem
 import com.erhodes.falloutapp.model.campaign.BasicFeature
 import com.erhodes.falloutapp.model.campaign.Feature
 import com.erhodes.falloutapp.model.campaign.Store
@@ -21,11 +22,7 @@ sealed interface FeatureUiState {
     companion object {
         fun from(feature: Feature): FeatureUiState = when (feature) {
             is Store -> StoreUiState.from(feature)
-            is Vehicle -> VehicleUiState(
-                id = feature.id,
-                name = feature.name,
-                description = feature.description
-            )
+            is Vehicle -> VehicleUiState.from(feature)
             is BasicFeature -> BasicFeatureUiState(
                 id = feature.id,
                 name = feature.name,
@@ -54,14 +51,49 @@ data class BasicFeatureUiState(
     override val type = FeatureType.BASIC
 }
 
-/** A [Vehicle] - displayed like a basic feature, but the GM's screen offers to move it. */
+/**
+ * A [Vehicle]: the GM's location screen offers to move it, and anyone can open it to see its cargo.
+ */
 data class VehicleUiState(
     override val id: String,
     override val name: String,
     override val description: String,
+    val currentLoad: Int = 0,
+    val maxLoad: Int = 0,
+    val items: List<StoredItemUiState> = emptyList(),
 ) : FeatureUiState {
     override val type = FeatureType.VEHICLE
+
+    companion object {
+        fun from(vehicle: Vehicle): VehicleUiState = VehicleUiState(
+            id = vehicle.id,
+            name = vehicle.name,
+            description = vehicle.description,
+            currentLoad = vehicle.storage.currentLoad,
+            maxLoad = vehicle.storage.maxLoad,
+            items = vehicle.storage.items.map {
+                StoredItemUiState(
+                    name = it.name,
+                    count = (it as? StackableItem)?.count,
+                    load = it.load
+                )
+            }
+        )
+    }
 }
+
+/**
+ * One item in a container, flattened for display. Addressed by its position in the list, the same
+ * index-as-handle convention as [StockEntryUiState]; the indices match the model's because this is
+ * rebuilt from it after every change.
+ *
+ * @param count how many are in the stack, or null for an item that isn't stackable.
+ */
+data class StoredItemUiState(
+    val name: String,
+    val count: Int?,
+    val load: Int,
+)
 
 data class StoreUiState(
     override val id: String,

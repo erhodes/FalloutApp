@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.erhodes.falloutapp.data.ItemDataSource
 import com.erhodes.falloutapp.model.campaign.Store
+import com.erhodes.falloutapp.model.campaign.Vehicle
 import com.erhodes.falloutapp.network.StorePurchaseOutcome
 import com.erhodes.falloutapp.repository.CharacterRepository
 import com.erhodes.falloutapp.repository.LoginRepository
@@ -50,6 +51,46 @@ class RemoteLocationViewModel: ViewModel(), KoinComponent {
 
     private val _purchaseMessage = MutableStateFlow<String?>(null)
     val purchaseMessage = _purchaseMessage.asStateFlow()
+
+    /** Which vehicle the player has opened, if any. */
+    private val _activeVehicleId = MutableStateFlow<String?>(null)
+
+    /**
+     * The opened vehicle, rebuilt whenever the cached location changes - which is how an add shows
+     * up, since the server sends back the location it just changed.
+     */
+    val activeVehicleState = combine(repo.activeLocation, _activeVehicleId) { location, vehicleId ->
+        location.features
+            .filterIsInstance<Vehicle>()
+            .firstOrNull { it.id == vehicleId }
+            ?.let { VehicleUiState.from(it) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val _vehicleMessage = MutableStateFlow<String?>(null)
+    val vehicleMessage = _vehicleMessage.asStateFlow()
+
+    fun onOpenVehicle(id: String) {
+        _activeVehicleId.value = id
+        _vehicleMessage.value = null
+    }
+
+    /** Asks the server to put [quantity] new items made from [templateId] into the open vehicle. */
+    fun onAddVehicleItem(templateId: Int, quantity: Int) {
+        val vehicleId = _activeVehicleId.value ?: return
+        viewModelScope.launch {
+            val response = loginRepository.addItemToVehicle(vehicleId, templateId, quantity)
+            _vehicleMessage.value = response.message
+            if (!response.success) {
+                // The vehicle may have moved on or filled up since we last loaded it; refresh so
+                // the screen agrees. A refresh that itself fails shouldn't bury the message.
+                runCatching { loginRepository.getActiveLocation() }
+            }
+        }
+    }
+
+    fun onDismissVehicleMessage() {
+        _vehicleMessage.value = null
+    }
 
     fun onOpenStore(id: String) {
         _activeStoreId.value = id

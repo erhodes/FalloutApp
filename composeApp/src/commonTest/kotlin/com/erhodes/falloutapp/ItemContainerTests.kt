@@ -201,6 +201,63 @@ class ItemContainerTests {
         assertEquals(25, stored.count)
     }
 
+    @Test
+    fun addNewStackableMergesIntoExistingStack() {
+        val container = ItemContainer(maxLoad = 10)
+        val stored = caps(20)
+        container.add(stored)
+
+        val added = container.addNew(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CAPS), 30)
+
+        assertEquals(30, added)
+        assertEquals(1, container.items.size)
+        assertEquals(50, stored.count)
+    }
+
+    @Test
+    fun addNewNonStackableAddsSeparateItems() {
+        val container = ItemContainer(maxLoad = 10)
+
+        val added = container.addNew(ItemDataSource.getItemTemplateById(ID_COMPUTER), 3)
+
+        assertEquals(3, added)
+        assertEquals(3, container.items.size)
+        assertEquals(3, container.items.toSet().size)
+        assertEquals(9, container.currentLoad)
+    }
+
+    @Test
+    fun addNewKeepsWhatFitsWhenOnlySomeDo() {
+        val container = ItemContainer(maxLoad = 7)
+
+        val added = container.addNew(ItemDataSource.getItemTemplateById(ID_COMPUTER), 5)
+
+        assertEquals(2, added)
+        assertEquals(2, container.items.size)
+        assertEquals(6, container.currentLoad)
+    }
+
+    @Test
+    fun addNewReturnsZeroWhenNothingFits() {
+        val container = ItemContainer(maxLoad = 2)
+
+        assertEquals(0, container.addNew(ItemDataSource.getItemTemplateById(ID_COMPUTER), 1))
+        // 150 caps is 3 load.
+        assertEquals(0, container.addNew(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CAPS), 150))
+
+        assertTrue(container.items.isEmpty())
+    }
+
+    @Test
+    fun addNewIgnoresQuantityBelowOne() {
+        val container = ItemContainer(maxLoad = 10)
+
+        assertEquals(0, container.addNew(ItemDataSource.getItemTemplateById(ID_COMPUTER), 0))
+        assertEquals(0, container.addNew(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CAPS), -5))
+
+        assertTrue(container.items.isEmpty())
+    }
+
     private companion object {
         const val ID_COMPUTER = 3001
     }

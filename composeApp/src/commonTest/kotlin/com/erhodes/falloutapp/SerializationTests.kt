@@ -23,6 +23,8 @@ import com.erhodes.falloutapp.model.campaign.Vehicle
 import com.erhodes.falloutapp.network.StorePurchaseOutcome
 import com.erhodes.falloutapp.network.StorePurchaseRequest
 import com.erhodes.falloutapp.network.StorePurchaseResponse
+import com.erhodes.falloutapp.network.VehicleAddItemRequest
+import com.erhodes.falloutapp.network.VehicleAddItemResponse
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -168,6 +170,36 @@ class SerializationTests {
         assertIs<StackableItem>(parts)
         assertEquals(ItemDataSource.ID_PARTS, parts.template.id)
         assertEquals(13, parts.count)
+    }
+
+    /** A player's vehicle add and the server's reply cross the wire, the reply carrying a location. */
+    @Test
+    fun serializeVehicleAddItemMessages() {
+        val request = VehicleAddItemRequest(vehicleId = "truck", templateId = ItemDataSource.ID_CAPS, quantity = 30)
+        val decodedRequest = json.decodeFromString<VehicleAddItemRequest>(json.encodeToString(request))
+        assertEquals("truck", decodedRequest.vehicleId)
+        assertEquals(ItemDataSource.ID_CAPS, decodedRequest.templateId)
+        assertEquals(30, decodedRequest.quantity)
+
+        val truck = Vehicle(name = "Truck")
+        truck.storage.add(StackableItem(ItemDataSource.getItemTemplateById(ItemDataSource.ID_CAPS), 30))
+        val response = VehicleAddItemResponse(
+            success = true,
+            message = "Added 30 Caps.",
+            location = Settlement(name = "Honeywell", features = mutableListOf(truck))
+        )
+        val decodedResponse = json.decodeFromString<VehicleAddItemResponse>(json.encodeToString(response))
+        assertTrue(decodedResponse.success)
+        assertEquals("Added 30 Caps.", decodedResponse.message)
+        val decodedTruck = decodedResponse.location?.features?.single()
+        assertIs<Vehicle>(decodedTruck)
+        val cargo = decodedTruck.storage.items.single()
+        assertIs<StackableItem>(cargo)
+        assertEquals(30, cargo.count)
+
+        // A refusal carries no location.
+        val refusal = VehicleAddItemResponse(success = false, message = "Not enough room for Caps.")
+        assertNull(json.decodeFromString<VehicleAddItemResponse>(json.encodeToString(refusal)).location)
     }
 
     /** Vehicles saved before storage existed have no "storage" key; they get an empty default hold. */

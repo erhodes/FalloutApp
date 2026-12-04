@@ -1,16 +1,12 @@
 package com.erhodes.falloutapp.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -33,8 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.erhodes.falloutapp.data.ItemDataSource
 import com.erhodes.falloutapp.model.ItemTemplate
 import com.erhodes.falloutapp.presentation.BuyerUiState
@@ -43,9 +37,6 @@ import com.erhodes.falloutapp.presentation.StoreUiState
 import com.erhodes.falloutapp.ui.theme.Dimens
 import com.erhodes.falloutapp.ui.theme.FalloutAppTheme
 import org.jetbrains.compose.ui.tooling.preview.Preview
-
-/** How many search matches the add-stock dialog lists, so the whole catalog can't fill the dialog. */
-private const val MAX_TEMPLATE_MATCHES = 40
 
 /**
  * A single store's stock: what it sells, and the controls to buy from it or change what it carries.
@@ -305,15 +296,10 @@ private fun AddStockDialog(
     onDismiss: () -> Unit,
     onConfirm: (templateId: Int, quantity: Int, price: Int) -> Unit,
 ) {
-    var search by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<ItemTemplate?>(null) }
     var quantity by remember { mutableStateOf("1") }
     var price by remember { mutableStateOf("") }
 
-    val matches = templates
-        .filter { it.name.contains(search, ignoreCase = true) }
-        .sortedBy { it.name }
-        .take(MAX_TEMPLATE_MATCHES)
     val template = selected
     val quantityValue = quantity.toIntOrNull()
     val priceValue = price.toIntOrNull()
@@ -323,38 +309,11 @@ private fun AddStockDialog(
         title = { Text("Add Stock") },
         text = {
             Column {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = { Text("Search items") }
+                ItemTemplatePicker(
+                    templates = templates,
+                    selected = template,
+                    onSelect = { selected = it }
                 )
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 160.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (matches.isEmpty()) {
-                        Text(
-                            text = "No matching items.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    matches.forEach { candidate ->
-                        val isSelected = candidate.id == template?.id
-                        Text(
-                            text = candidate.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent
-                                )
-                                .clickable { selected = candidate }
-                                .padding(Dimens.paddingSmall)
-                        )
-                    }
-                }
                 OutlinedTextField(
                     value = quantity,
                     onValueChange = { quantity = it },

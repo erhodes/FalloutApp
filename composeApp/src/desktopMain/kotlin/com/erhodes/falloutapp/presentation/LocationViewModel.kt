@@ -9,6 +9,7 @@ import com.erhodes.falloutapp.model.campaign.PurchaseResult
 import com.erhodes.falloutapp.model.campaign.StockEntry
 import com.erhodes.falloutapp.model.campaign.Store
 import com.erhodes.falloutapp.model.campaign.Vehicle
+import com.erhodes.falloutapp.network.describeItemsAdded
 import com.erhodes.falloutapp.repository.CampaignRepository
 import com.erhodes.falloutapp.repository.CharacterRepository
 import com.erhodes.falloutapp.repository.LocationRepository
@@ -43,6 +44,9 @@ class LocationViewModel(
     /** Which of the location's stores the store screen is showing, if any. */
     private var activeStoreId: String? = null
 
+    /** Which of the location's vehicles the vehicle screen is showing, if any. */
+    private var activeVehicleId: String? = null
+
     private val _activeLocationState = MutableStateFlow(buildState())
     val activeLocationState = _activeLocationState.asStateFlow()
 
@@ -55,6 +59,13 @@ class LocationViewModel(
     /** The outcome of the last purchase attempt, for the store screen to show and then dismiss. */
     private val _purchaseMessage = MutableStateFlow<String?>(null)
     val purchaseMessage = _purchaseMessage.asStateFlow()
+
+    private val _activeVehicleState = MutableStateFlow(buildVehicleState())
+    val activeVehicleState = _activeVehicleState.asStateFlow()
+
+    /** The outcome of the last attempt to add cargo, for the vehicle screen to show and dismiss. */
+    private val _vehicleMessage = MutableStateFlow<String?>(null)
+    val vehicleMessage = _vehicleMessage.asStateFlow()
 
     private val _savedLocations = MutableStateFlow<List<Location>>(emptyList())
     val savedLocations = _savedLocations.asStateFlow()
@@ -80,6 +91,7 @@ class LocationViewModel(
         repo.setActiveLocation(location)
         activeLocation = location
         activeStoreId = null
+        activeVehicleId = null
         publishState()
     }
 
@@ -87,6 +99,7 @@ class LocationViewModel(
         activeLocation = BasicLocation("New Location")
         repo.setActiveLocation(activeLocation)
         activeStoreId = null
+        activeVehicleId = null
         publishState()
     }
 
@@ -115,7 +128,35 @@ class LocationViewModel(
         activeLocation.features.removeAll { it.id == id }
         // Drop the selection too, or the store screen would keep showing a deleted store.
         if (activeStoreId == id) activeStoreId = null
+        if (activeVehicleId == id) activeVehicleId = null
         commit()
+    }
+
+    /** Points the vehicle screen at one of the active location's vehicles. */
+    fun onOpenVehicle(id: String) {
+        activeVehicleId = id
+        _vehicleMessage.value = null
+        publishState()
+    }
+
+    /** Puts [quantity] new items made from [templateId] into the open vehicle, as many as fit. */
+    fun onAddVehicleItem(templateId: Int, quantity: Int) {
+        val vehicle = activeVehicle() ?: return
+        val template = ItemDataSource.getItemTemplateById(templateId)
+        val added = vehicle.storage.addNew(template, quantity)
+        _vehicleMessage.value = describeItemsAdded(template.name, quantity, added)
+        if (added > 0) commit() else publishState()
+    }
+
+    /** Takes the item at [index] out of the open vehicle. */
+    fun onRemoveVehicleItem(index: Int) {
+        val vehicle = activeVehicle() ?: return
+        val item = vehicle.storage.items.getOrNull(index) ?: return
+        if (vehicle.storage.remove(item)) commit()
+    }
+
+    fun onDismissVehicleMessage() {
+        _vehicleMessage.value = null
     }
 
     /**
@@ -245,6 +286,14 @@ class LocationViewModel(
 
     private fun buildStoreState() = activeStore()?.let { StoreUiState.from(it) }
 
+    // Resolves to null once the vehicle is moved away or deleted, which is how the vehicle screen
+    // finds out it has nothing left to show.
+    private fun activeVehicle(): Vehicle? = activeLocation.features
+        .filterIsInstance<Vehicle>()
+        .firstOrNull { it.id == activeVehicleId }
+
+    private fun buildVehicleState() = activeVehicle()?.let { VehicleUiState.from(it) }
+
     private fun buildMoveDestinations() = _savedLocations.value
         .filter { it.id != activeLocation.id }
         .map { LocationSummaryUiState(id = it.id, name = it.name) }
@@ -259,6 +308,7 @@ class LocationViewModel(
         scope.launch {
             _activeLocationState.update { buildState() }
             _activeStoreState.update { buildStoreState() }
+            _activeVehicleState.update { buildVehicleState() }
             // Republished alongside the rest: a purchase changes the buyer's caps.
             _buyers.update { buildBuyers() }
             // Depends on which location is active, not just the saved list.
