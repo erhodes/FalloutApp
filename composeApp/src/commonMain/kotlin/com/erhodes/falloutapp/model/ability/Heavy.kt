@@ -2,6 +2,6 @@ package com.erhodes.falloutapp.model.ability
 
 class Heavy: Ability(
     title = "Heavy",
-    description = "While this item is part of your Loadout, you cannot Run."
+    description = "You cannot Run and Attack with this weapon in the same round."
 ) {
 }

@@ -732,7 +732,7 @@ object ItemDataSource {
         )
         itemMap[3010] = ItemTemplate(
             name = "Ablative Plating",
-            description = "Adds 2 Toughness against a single attack",
+            description = "Adds 1 Toughness against a single attack",
             load = 1,
             tier = 1,
             id = 3010

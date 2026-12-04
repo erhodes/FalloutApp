@@ -70,7 +70,7 @@ object RecipeDataSource {
             type = RecipeType.GADGET,
             itemTemplate = ItemDataSource.getItemTemplateById(3010), // Ablative Plating
             complexity = 8,
-            cost = 4,
+            cost = 3,
         )
         recipeMap[9] = Recipe(
             id = 9,
