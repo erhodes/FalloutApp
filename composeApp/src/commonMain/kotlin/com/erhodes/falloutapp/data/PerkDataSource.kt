@@ -291,7 +291,7 @@ object PerkDataSource {
             id = 34,
             tier = 1,
             effect = null,
-            requirements = arrayOf(StatRequirement(Stats.AGILITY, 2), SkillRequirement(Skills.SNEAK, 5))
+            requirements = arrayOf(StatRequirement(Stats.CHARISMA, 2), SkillRequirement(Skills.SPEECH, 5))
         )
         perkMap[35] = Perk(
             name = "Quick Trap",
@@ -363,7 +363,7 @@ object PerkDataSource {
             id = 43,
             tier = 2,
             effect = null,
-            requirements = arrayOf(StatRequirement(Stats.AGILITY, 3), SkillRequirement(Skills.SPEECH, 7))
+            requirements = arrayOf(StatRequirement(Stats.AGILITY, 3), SkillRequirement(Skills.SNEAK, 7))
         )
         perkMap[44] = Perk(
             name = "Stabilized",

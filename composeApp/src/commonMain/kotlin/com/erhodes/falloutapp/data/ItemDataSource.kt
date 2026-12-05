@@ -441,7 +441,7 @@ object ItemDataSource {
             name = "Laser Pistol MK 3",
             description = "Am AEP7 Laser Pistol. The sidearm of choice for Pre-War military officers.",
             load = 1,
-            tier = 2,
+            tier = 3,
             id = 30,
             damage = listOf(2, 4, 5),
             ability = listOf(NoAbility, Ignite(3), Ignite(5)),

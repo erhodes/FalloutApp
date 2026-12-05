@@ -12,7 +12,6 @@ import com.erhodes.falloutapp.network.StorePurchaseResponse
 import com.erhodes.falloutapp.network.VehicleAddItemRequest
 import com.erhodes.falloutapp.network.VehicleAddItemResponse
 import com.erhodes.falloutapp.util.AppLogger
-import io.ktor.client.network.sockets.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +109,12 @@ class LoginRepository(
             if (success) {
                 getCampaignData()
             }
-        } catch (_: SocketTimeoutException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not just timeouts: on the web a refused connection or a CORS rejection surfaces as a
+            // generic fetch error, which would otherwise escape and kill the login coroutine.
+            AppLogger.d("Eric", "login failed: ${e.message}")
             _loggedIn.value = false
         }
     }

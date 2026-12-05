@@ -19,6 +19,8 @@ import com.erhodes.falloutapp.repository.EncounterRepository
 import com.erhodes.falloutapp.repository.LocationRepository
 import com.erhodes.falloutapp.repository.UserRepository
 import com.erhodes.falloutapp.util.AppLogger
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -28,6 +30,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.netty.NettyApplicationEngine
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
@@ -49,6 +52,19 @@ fun Application.falloutModule(
                 serializersModule = DataManager.serializerModule
             }
         )
+    }
+
+    // The web client is served from a different origin (the webpack dev server, or wherever it's
+    // hosted) than this server, so the browser treats every call as cross-origin. A JSON POST makes
+    // the browser send an OPTIONS preflight first; without CORS the server answers it with no
+    // Access-Control-Allow-Origin and the browser drops the real request before it is ever sent.
+    // Android and desktop clients don't enforce CORS, which is why only the web build was affected.
+    install(CORS) {
+        anyHost()
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Options)
+        allowHeader(HttpHeaders.ContentType)
     }
 
     /**
